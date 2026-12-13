@@ -121,6 +121,34 @@
     });
   }
 
+
+  /* route guide tabs */
+  var gtabs = Array.prototype.slice.call(document.querySelectorAll('.gtab'));
+  var pickTab = function (t) {
+    gtabs.forEach(function (b) {
+      var on = b === t;
+      b.setAttribute('aria-selected', on);
+      b.tabIndex = on ? 0 : -1;
+      document.getElementById(b.getAttribute('aria-controls')).hidden = !on;
+    });
+  };
+  gtabs.forEach(function (b, i) {
+    b.addEventListener('click', function () { pickTab(b); });
+    b.addEventListener('keydown', function (e) {
+      var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      var n = gtabs[(i + d + gtabs.length) % gtabs.length]; pickTab(n); n.focus();
+    });
+  });
+  document.querySelectorAll('[data-country]').forEach(function (a) {
+    a.addEventListener('click', function () {
+      var r = document.querySelector('input[name="dir"][value="Leaving Brunei"]');
+      var sel = document.getElementById('toSel');
+      if (r) { r.checked = true; r.dispatchEvent(new Event('change', { bubbles: true })); }
+      if (sel) { sel.value = a.getAttribute('data-country'); sel.dispatchEvent(new Event('change', { bubbles: true })); }
+    });
+  });
+
   /* reveal on scroll */
   var els = document.querySelectorAll('.reveal');
   if (reduce || !('IntersectionObserver' in window)) {

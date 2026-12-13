@@ -156,7 +156,8 @@
       return ok;
     };
     form.addEventListener('change', function (e) {
-      if (e.target.name === 'type') e.target.closest('.chips').style.outline = '';
+      if (e.target.type === 'radio') e.target.closest('.chips').style.outline = '';
+      if (e.target.name === 'dir') syncDir();
     });
     form.querySelectorAll('[data-next]').forEach(function (b) {
       b.addEventListener('click', function () { if (valid(steps[cur])) show(cur + 1); });
@@ -166,26 +167,31 @@
     });
     var toSel = document.getElementById('toSel');
     var call = document.getElementById('auCallout');
-    toSel.addEventListener('change', function () {
-      call.classList.toggle('show', toSel.value === 'Australia' || toSel.value === 'New Zealand');
-    });
+    var lbl = document.getElementById('countryLbl');
+    var leaving = function () { var r = form.querySelector('input[name="dir"]:checked'); return !r || r.value === 'Leaving Brunei'; };
+    var syncDir = function () {
+      lbl.textContent = leaving() ? 'Moving to' : 'Moving from';
+      call.classList.toggle('show', leaving() && (toSel.value === 'Australia' || toSel.value === 'New Zealand'));
+    };
+    toSel.addEventListener('change', syncDir);
     var summary = document.getElementById('summary');
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (!valid(steps[cur])) return;
       var d = new FormData(form);
       var g = function (k) { return (d.get(k) || '').toString().trim(); };
+      var route = leaving() ? 'Brunei → ' + g('country') : g('country') + ' → Brunei';
       var txt = 'Hi CAS Pet Services, I\'d like a relocation quote.\n\n' +
-        'Pet: ' + g('count') + ' × ' + g('type') + (g('breed') ? ' (' + g('breed') + ')' : '') + (g('age') ? ', ' + g('age') : '') + '\n' +
+        'Route: ' + route + ' · Timing: ' + (g('timing') || 'not sure yet') + '\n' +
+        'Pet: ' + g('count') + ' × ' + g('type') + (g('breed') ? ' (' + g('breed') + ')' : '') + (g('age') ? ', ' + g('age') : '') + (g('weight') ? ', ' + g('weight') : '') + '\n' +
         'Microchipped: ' + g('chip') + ' · Rabies vaccine: ' + g('rabies') + '\n' +
-        'Route: ' + g('from') + ' → ' + g('to') + '\n' +
-        'Target date: ' + (g('date') || 'flexible') + ' · Owner travelling: ' + g('travel') + '\n' +
+        'Owner travelling: ' + g('travel') + '\n' +
         'Boarding needed: ' + g('board') + '\n\n' +
         'Name: ' + g('name') + '\nWhatsApp: ' + g('phone') + (g('email') ? '\nEmail: ' + g('email') : '') +
         (g('notes') ? '\n\nNotes: ' + g('notes') : '');
       document.getElementById('sumText').textContent = txt;
       document.getElementById('sendWa').href = 'https://wa.me/' + WA + '?text=' + encodeURIComponent(txt);
-      document.getElementById('sendMail').href = 'mailto:' + EMAIL + '?subject=' + encodeURIComponent('Relocation request: ' + g('from') + ' to ' + g('to')) + '&body=' + encodeURIComponent(txt);
+      document.getElementById('sendMail').href = 'mailto:' + EMAIL + '?subject=' + encodeURIComponent('Relocation request: ' + route) + '&body=' + encodeURIComponent(txt);
       steps.forEach(function (s) { s.classList.remove('active'); });
       form.querySelector('.progress').style.display = 'none';
       summary.classList.add('show');
@@ -212,6 +218,10 @@
     { k: ['document', 'paper', 'vaccin', 'rabies', 'microchip', 'chip', 'permit', 'certificate', 'titre', 'titer'], a: 'Most moves need a microchip, up-to-date rabies vaccination, a vet health certificate and an import permit for the destination. Some routes also need a rabies blood (titre) test. We check your pet\'s records and tell you exactly what\'s missing.' },
     { k: ['usa', 'america', 'united states', 'us '], a: 'Yes, we\'ve flown cats from Brunei to the USA, including a four-cat move where we housed the cats until the family was settled and coordinated with the US receivers.' },
     { k: ['uk', 'united kingdom', 'england', 'london', 'britain', 'scotland'], a: 'Yes, we\'ve moved dogs from Brunei to the United Kingdom, including Monty and Annie. Send your details through the ' + reqLink + ' and we\'ll map out the requirements.' },
+    { k: ['cabin', 'same flight', 'fly with me', 'with me', 'baggage', 'cargo', ' hold'], a: 'There are three ways a pet can fly: in the cabin (small pets, airline limits apply), as checked baggage in the hold on your flight, or as manifest cargo on its own. The airline and destination decide which are open, and some countries, including Australia, only accept pets as cargo. See <a href="#services" data-close>How your pet can fly</a>.' },
+    { k: ['into brunei', 'to brunei', 'coming to brunei', 'import', 'bring my'], a: 'Moving a pet into Brunei? Choose “Coming into Brunei” in the ' + reqLink + ' and the team will check what your route needs.' },
+    { k: ['weight', 'crate size', 'big dog', 'large dog', 'size'], a: 'Airlines price by crate size, which comes from your pet\'s size and weight. Add an approximate weight in the ' + reqLink + ' and we\'ll size the crate for the quote.' },
+    { k: ['messenger', 'facebook', 'fb'], a: 'You can message us on Facebook Messenger at <a href="https://m.me/caspetservices" target="_blank" rel="noopener">m.me/caspetservices</a>, or on ' + waLink + '.' },
     { k: ['malaysia', 'kuala lumpur', 'kl', 'miri', 'sabah', 'sarawak'], a: 'Yes, we\'ve moved whole households of dogs and cats from Brunei to Kuala Lumpur. Send your details through the ' + reqLink + '.' },
     { k: ['board', 'housing', 'stay', 'kennel', 'look after', 'hotel'], a: 'If you need to fly ahead and get settled, ask us about looking after your pet in the meantime. We\'ve done this for past clients. Tick "boarding" in the ' + reqLink + '.' },
     { k: ['arrive', 'arrival', 'quarantine', 'landing', 'customs', 'pick up', 'collect'], a: 'On arrival your pet goes to the animal holding area with food and water, documents are reviewed, a vet may inspect, then customs clears and your pet is handed over to you or to quarantine if the destination requires it. See "What happens on arrival" above.' },
@@ -221,7 +231,7 @@
     { k: ['hour', 'open', 'contact', 'call', 'phone', 'whatsapp', 'email', 'talk', 'human'], a: 'You can reach the team on ' + waLink + ', call +673 723 5599, or email <a href="mailto:' + EMAIL + '">' + EMAIL + '</a>. Messages sent after hours are answered as soon as the team is back.' },
     { k: ['cat', 'dog', 'puppy', 'kitten', 'breed', 'snub', 'flat'], a: 'We move cats and dogs. Some airlines have extra rules for certain breeds (for example, snub-nosed breeds), so tell us the breed in the ' + reqLink + ' and we\'ll check.' }
   ];
-  var quick = ['Moving to Australia', 'How much does it cost?', 'What documents do I need?', 'What happens on arrival?', 'Talk to a person'];
+  var quick = ['Moving to Australia', 'Can my pet fly with me?', 'How much does it cost?', 'What documents do I need?', 'Talk to a person'];
   var add = function (html, who) {
     var m = document.createElement('div');
     m.className = 'msg ' + who;
